@@ -55,7 +55,7 @@ export class BrowserPool {
     // Launch new browser
     console.log(`[BrowserPool] Launching new ${browserType} browser`);
     
-    const launchOptions = {
+    const launchOptions: Record<string, unknown> = {
       headless: this.headless,
       args: [
         '--no-sandbox',
@@ -74,20 +74,27 @@ export class BrowserPool {
       ],
     };
 
+    // Allow system browser override via env vars (avoids requiring playwright browser download)
+    const chromiumExe = process.env.CHROMIUM_EXECUTABLE_PATH || process.env.CHROME_PATH;
+    const firefoxExe  = process.env.FIREFOX_EXECUTABLE_PATH;
+
     let browser: Browser;
     try {
       switch (browserType) {
         case 'chromium':
-          browser = await chromium.launch(launchOptions);
+          if (chromiumExe) launchOptions.executablePath = chromiumExe;
+          browser = await chromium.launch(launchOptions as Parameters<typeof chromium.launch>[0]);
           break;
         case 'firefox':
-          browser = await firefox.launch(launchOptions);
+          if (firefoxExe) launchOptions.executablePath = firefoxExe;
+          browser = await firefox.launch(launchOptions as Parameters<typeof firefox.launch>[0]);
           break;
         case 'webkit':
-          browser = await webkit.launch(launchOptions);
+          browser = await webkit.launch(launchOptions as Parameters<typeof webkit.launch>[0]);
           break;
         default:
-          browser = await chromium.launch(launchOptions);
+          if (chromiumExe) launchOptions.executablePath = chromiumExe;
+          browser = await chromium.launch(launchOptions as Parameters<typeof chromium.launch>[0]);
       }
 
       this.browsers.set(browserType, browser);

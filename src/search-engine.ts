@@ -126,13 +126,12 @@ export class SearchEngine {
       try {
         // Create a dedicated browser instance for Brave search only
         const { firefox } = await import('playwright');
-        browser = await firefox.launch({
+        const firefoxOpts: Record<string, unknown> = {
           headless: process.env.BROWSER_HEADLESS !== 'false',
-          args: [
-            '--no-sandbox',
-            '--disable-dev-shm-usage',
-          ],
-        });
+          args: ['--no-sandbox', '--disable-dev-shm-usage'],
+        };
+        if (process.env.FIREFOX_EXECUTABLE_PATH) firefoxOpts.executablePath = process.env.FIREFOX_EXECUTABLE_PATH;
+        browser = await firefox.launch(firefoxOpts as Parameters<typeof firefox.launch>[0]);
         
         console.log(`[SearchEngine] Brave search attempt ${attempt}/2 with fresh browser`);
         const results = await this.tryBrowserBraveSearchInternal(browser, query, numResults, timeout);
@@ -226,7 +225,7 @@ export class SearchEngine {
         // Create a dedicated browser instance for Bing search only
         const { chromium } = await import('playwright');
         const startTime = Date.now();
-        browser = await chromium.launch({
+        const chromiumOpts: Record<string, unknown> = {
           headless: process.env.BROWSER_HEADLESS !== 'false',
           args: [
             '--no-sandbox',
@@ -234,7 +233,11 @@ export class SearchEngine {
             '--disable-dev-shm-usage',
             '--disable-gpu',
           ],
-        });
+        };
+        if (process.env.CHROMIUM_EXECUTABLE_PATH || process.env.CHROME_PATH) {
+          chromiumOpts.executablePath = process.env.CHROMIUM_EXECUTABLE_PATH || process.env.CHROME_PATH;
+        }
+        browser = await chromium.launch(chromiumOpts as Parameters<typeof chromium.launch>[0]);
         
         const launchTime = Date.now() - startTime;
         console.error(`[SearchEngine] BING: Browser launched successfully in ${launchTime}ms, connected: ${browser.isConnected()}`);
